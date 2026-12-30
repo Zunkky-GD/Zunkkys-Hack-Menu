@@ -1,0 +1,14 @@
+{
+	"geode": "5.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "zunkky.hack_menu",
+	"name": "Zunkky's Hack Menu",
+	"version": "v1.0.0",
+	"developer": "Zunkky",
+	"description": "A new hack menu made by a mobile player (wait what how?)"
+}
