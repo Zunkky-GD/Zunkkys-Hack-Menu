@@ -130,7 +130,7 @@ protected:
     void onBotPlayback(CCObject*) { g_hacks.botMode = BotMode::Playback; g_hacks.currentFrame = 0; g_hacks.playbackCursor = 0; refreshBotLabels(); }
     void onBotDisable(CCObject*) { g_hacks.botMode = BotMode::Disabled; refreshBotLabels(); }
     void onBotRename(CCObject*) { g_hacks.nameIndex = (g_hacks.nameIndex % 10) + 1; g_hacks.macroName = fmt::format("ZunkkyBot_{}", g_hacks.nameIndex); refreshBotLabels(); }
-bool setup() override {
+bool setup() {
         this->setTitle("Zunkky's Hack Menu v1.0");
 
         addToggle(m_mainLayer, "Noclip", &g_hacks.noclip, {32.f, 222.f});
@@ -208,7 +208,7 @@ bool setup() override {
 public:
     static ZunkkyHackPopup* create() {
         auto ret = new ZunkkyHackPopup();
-        if (ret->Popup::init(420.f, 275.f)) { ret->autorelease(); return ret; }
+        if (ret->Popup::init(420.f, 275.f) && ret->setup()) {ret->autorelease(); return ret; }
         delete ret;
         return nullptr;
     }
