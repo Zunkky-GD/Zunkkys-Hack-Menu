@@ -12,6 +12,7 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           target: Android64
+          sdk: v5.0.0
       - uses: actions/upload-artifact@v4
         with:
           name: zunkky-hack-menu-android64
