@@ -208,7 +208,7 @@ bool init() override {
 public:
     static ZunkkyHackPopup* create() {
         auto ret = new ZunkkyHackPopup();
-        if (ret->init(420.f, 275.f)) { ret->autorelease(); return ret; }
+        if (ret->Popup::init(420.f, 275.f)) { ret->autorelease(); return ret; }
         delete ret;
         return nullptr;
     }
