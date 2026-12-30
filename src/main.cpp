@@ -129,7 +129,7 @@ protected:
     void onBotRecord(CCObject*) { g_hacks.botMode = BotMode::Record; g_hacks.macro.clear(); g_hacks.currentFrame = 0; g_hacks.playbackCursor = 0; refreshBotLabels(); }
     void onBotPlayback(CCObject*) { g_hacks.botMode = BotMode::Playback; g_hacks.currentFrame = 0; g_hacks.playbackCursor = 0; refreshBotLabels(); }
     void onBotDisable(CCObject*) { g_hacks.botMode = BotMode::Disabled; refreshBotLabels(); }
-    void onBotRename(CCObject*) { g_hacks.nameIndex = (g_hacks.nameIndex % 10) + 1; g_hacks.macroName = fmt::format("ZunkkyBot_{}", g_hacks.nameIndex); refreshBotLabels(); :}
+    void onBotRename(CCObject*) { g_hacks.nameIndex = (g_hacks.nameIndex % 10) + 1; g_hacks.macroName = fmt::format("ZunkkyBot_{}", g_hacks.nameIndex); refreshBotLabels(); }
 bool init() override {
         this->setTitle("Zunkky's Hack Menu v1.0");
 
