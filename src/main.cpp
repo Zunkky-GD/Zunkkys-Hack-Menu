@@ -130,7 +130,7 @@ protected:
     void onBotPlayback(CCObject*) { g_hacks.botMode = BotMode::Playback; g_hacks.currentFrame = 0; g_hacks.playbackCursor = 0; refreshBotLabels(); }
     void onBotDisable(CCObject*) { g_hacks.botMode = BotMode::Disabled; refreshBotLabels(); }
     void onBotRename(CCObject*) { g_hacks.nameIndex = (g_hacks.nameIndex % 10) + 1; g_hacks.macroName = fmt::format("ZunkkyBot_{}", g_hacks.nameIndex); refreshBotLabels(); :}
-bool setup() override {
+bool init() override {
         this->setTitle("Zunkky's Hack Menu v1.0");
 
         addToggle(m_mainLayer, "Noclip", &g_hacks.noclip, {32.f, 222.f});
@@ -232,3 +232,11 @@ class $modify(ZunkkyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
         auto spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+spr->setScale(0.65f);
+        auto menu = CCMenu::create();
+        menu->setPosition({35.f, 35.f});
+        menu->addChild(CCMenuItemSpriteExtra::create(spr, this, menu_selector(ZunkkyPauseLayer::onOpenZunkkyMenu)));
+        this->addChild(menu, 100);
+    }
+    void onOpenZunkkyMenu(CCObject*) { ZunkkyHackPopup::create()->show(); }
+};
