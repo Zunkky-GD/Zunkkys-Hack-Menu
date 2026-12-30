@@ -208,7 +208,7 @@ bool setup() override {9
 public:
     static ZunkkyHackPopup* create() {
         auto ret = new ZunkkyHackPopup();
-        if (ret->init()) { ret->autorelease(); return ret; }
+        if (ret->initAnchored(420.f, 275.f)) { ret->autorelease(); return ret; }
         delete ret;
         return nullptr;
     }
@@ -231,4 +231,4 @@ class $modify(ZunkkyMenuLayer, MenuLayer) {
 class $modify(ZunkkyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        auto spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001
+        auto spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
