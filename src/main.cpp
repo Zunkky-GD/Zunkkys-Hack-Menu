@@ -260,7 +260,7 @@ class $modify(ZunkkyBaseGameLayer, GJBaseGameLayer) {
 
         if (g_hacks.botMode == BotMode::Record) {
             if (PlayLayer::get()) {
-                g_hacks.macro.push_back({m_gameState.m_currentProgress, down, button, isPlayer1});
+                
             }
         }
 
