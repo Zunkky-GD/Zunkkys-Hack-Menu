@@ -249,8 +249,8 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
         size_t m_replayIdx = 0;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool useReplay ) {
+        if (!PlayLayer::init(level, useReplay ))return false;
         m_fields->m_tick = 0;
         m_fields->m_replayIdx = 0;
         if (g_hacks.botMode == BotMode::Record) {
