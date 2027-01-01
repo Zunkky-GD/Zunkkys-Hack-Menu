@@ -369,4 +369,6 @@ class $modify(ZunkkyGameManager, GameManager) {
 class $modify(ZunkkyGameStatsManager, GameStatsManager) {
     bool isItemUnlocked(UnlockType type, int id) {
         if (g_hacks.unlockIcons || g_hacks.unlockVaults || g_hacks.unlockPaths) return true;
-        return GameStatsManager::isItemUnlocked(type, id)
+        return GameStatsManager::isItemUnlocked(type, id);
+    }
+};
