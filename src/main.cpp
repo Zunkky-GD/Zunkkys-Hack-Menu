@@ -241,7 +241,7 @@ spr->setScale(0.65f);
     void onOpenZunkkyMenu(CCObject*) { ZunkkyHackPopup::create()->show(); }
 };
 // =========================================================================
-// 5. GAMEPLAY HOOKS (QOLMOD-STYLE SAFE MODE + ANDROID TOUCH FLY/JUMP)
+// 5. GAMEPLAY HOOKS (QOLMOD-STYLE SAFE MODE + UPDATEJUMP FLY/JUMP)
 // =========================================================================
 static bool g_holdingP1 = false;
 static bool g_holdingP2 = false;
@@ -253,11 +253,6 @@ class $modify(ZunkkyBaseGameLayer, GJBaseGameLayer) {
             else g_holdingP2 = down;
         }
 
-        if (down && g_hacks.jumpHack) {
-            if (isPlayer1 && m_player1) m_player1->m_isOnGround = true;
-            if (!isPlayer1 && m_player2) m_player2->m_isOnGround = true;
-        }
-
         if (g_hacks.botMode == BotMode::Record) {
             if (PlayLayer::get()) {
                 g_hacks.macro.push_back({static_cast<int>(m_gameState.m_currentProgress), down, button, isPlayer1});
@@ -265,6 +260,21 @@ class $modify(ZunkkyBaseGameLayer, GJBaseGameLayer) {
         }
 
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
+    }
+};
+
+class $modify(ZunkkyPlayerObject, PlayerObject) {
+    void updateJump(float dt) {
+        if (g_hacks.jumpHack) {
+            this->m_isOnGround = true;
+        }
+
+        bool holding = this->m_isSecondPlayer ? g_holdingP2 : g_holdingP1;
+        if (g_hacks.fly && holding) {
+            this->m_yVelocity = this->m_isUpsideDown ? -6.5 : 6.5;
+        }
+
+        PlayerObject::updateJump(dt);
     }
 };
 
@@ -306,20 +316,10 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         applySpeedAndFPS();
 
-        // QOLMod-style Auto Safe Mode: lets you finish the level normally without saving stars/orbs
         if (g_hacks.shouldBlockProgress()) {
             m_isTestMode = true;
         } else {
             m_isTestMode = m_fields->m_wasTestMode;
-        }
-
-        if (g_hacks.fly) {
-            if (g_holdingP1 && m_player1) {
-                m_player1->m_yVelocity = m_player1->m_isUpsideDown ? -6.5 : 6.5;
-            }
-            if (g_holdingP2 && m_player2) {
-                m_player2->m_yVelocity = m_player2->m_isUpsideDown ? -6.5 : 6.5;
-            }
         }
 
         if (g_hacks.botMode == BotMode::Playback && m_player1) {
