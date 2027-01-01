@@ -254,7 +254,7 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
         m_fields->m_tick = 0;
         m_fields->m_replayIdx = 0;
         if (g_hacks.botMode == BotMode::Record) {
-            g_hacks.actions.clear();
+            g_hacks.macroActions.clear();
         }
         return true;
     }
@@ -264,7 +264,7 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
         m_fields->m_tick = 0;
         m_fields->m_replayIdx = 0;
         if (g_hacks.botMode == BotMode::Record) {
-            g_hacks.actions.clear();
+            g_hacks.macroActions.clear();
         }
     }
 
@@ -294,9 +294,9 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
         applySpeedAndFPS();
 
         if (g_hacks.botMode == BotMode::Playback && m_player1) {
-            while (m_fields->m_replayIdx < g_hacks.actions.size() &&
-                   g_hacks.actions[m_fields->m_replayIdx].frame <= m_fields->m_tick) {
-                auto const& act = g_hacks.actions[m_fields->m_replayIdx];
+            while (m_fields->m_replayIdx < g_hacks.macroActions.size() &&
+                   g_hacks.macroActions[m_fields->m_replayIdx].frame <= m_fields->m_tick) {
+                auto const& act = g_hacks.macroActions[m_fields->m_replayIdx];
                 PlayerObject* target = act.isPlayer1 ? m_player1 : (m_player2 ? m_player2 : m_player1);
                 if (act.down) {
                     target->pushButton(static_cast<PlayerButton>(act.button));
@@ -318,7 +318,7 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
 
 class $modify(ZunkkyPlayerObject, PlayerObject) {
     void update(float dt) {
-        if (g_hacks.fly && m_isHolding) {
+        if (g_hacks.fly && this->m_isHolding) {
             this->setYVelocity(6.5, 0);
         }
         PlayerObject::update(dt);
@@ -331,7 +331,7 @@ class $modify(ZunkkyPlayerObject, PlayerObject) {
         if (g_hacks.botMode == BotMode::Record) {
             if (auto* pl = PlayLayer::get()) {
                 auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
-                g_hacks.actions.push_back({zpl->m_fields->m_tick, true, static_cast<int>(btn), !m_isSecondPlayer});
+                g_hacks.macroActions.push_back({zpl->m_fields->m_tick, true, static_cast<int>(btn), !m_isSecondPlayer});
             }
         }
         PlayerObject::pushButton(btn);
@@ -341,7 +341,7 @@ class $modify(ZunkkyPlayerObject, PlayerObject) {
         if (g_hacks.botMode == BotMode::Record) {
             if (auto* pl = PlayLayer::get()) {
                 auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
-                g_hacks.actions.push_back({zpl->m_fields->m_tick, false, static_cast<int>(btn), !m_isSecondPlayer});
+                g_hacks.macroActions.push_back({zpl->m_fields->m_tick, false, static_cast<int>(btn), !m_isSecondPlayer});
             }
         }
         PlayerObject::releaseButton(btn);
