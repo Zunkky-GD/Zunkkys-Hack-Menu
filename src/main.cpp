@@ -241,3 +241,128 @@ spr->setScale(0.65f);
     void onOpenZunkkyMenu(CCObject*) { ZunkkyHackPopup::create()->show(); }
 };
 // =========================================================================
+// 5. GAMEPLAY HOOKS (WIRED DIRECTLY TO g_hacks)
+// =========================================================================
+class $modify(ZunkkyPlayLayer, PlayLayer) {
+    struct Fields {
+        int m_tick = 0;
+        size_t m_replayIdx = 0;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+        m_fields->m_tick = 0;
+        m_fields->m_replayIdx = 0;
+        if (g_hacks.botMode == BotMode::Record) {
+            g_hacks.actions.clear();
+        }
+        return true;
+    }
+
+    void resetLevel() {
+        PlayLayer::resetLevel();
+        m_fields->m_tick = 0;
+        m_fields->m_replayIdx = 0;
+        if (g_hacks.botMode == BotMode::Record) {
+            g_hacks.actions.clear();
+        }
+    }
+
+    void destroyPlayer(PlayerObject* player, GameObject* obj) {
+        if (g_hacks.noclip && obj != m_anticheatSpike) {
+            return;
+        }
+        PlayLayer::destroyPlayer(player, obj);
+    }
+
+    void levelComplete() {
+        if (g_hacks.shouldBlockProgress()) {
+            this->resetLevel();
+            return;
+        }
+        PlayLayer::levelComplete();
+    }
+
+    void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
+        if (g_hacks.shouldBlockProgress()) {
+            return;
+        }
+        PlayLayer::showNewBest(newReward, orbs, diamonds, demonKey, noRetry, noTitle);
+    }
+
+    void postUpdate(float dt) {
+        applySpeedAndFPS();
+
+        if (g_hacks.botMode == BotMode::Playback && m_player1) {
+            while (m_fields->m_replayIdx < g_hacks.actions.size() &&
+                   g_hacks.actions[m_fields->m_replayIdx].frame <= m_fields->m_tick) {
+                auto const& act = g_hacks.actions[m_fields->m_replayIdx];
+                PlayerObject* target = act.isPlayer1 ? m_player1 : (m_player2 ? m_player2 : m_player1);
+                if (act.down) {
+                    target->pushButton(static_cast<PlayerButton>(act.button));
+                } else {
+                    target->releaseButton(static_cast<PlayerButton>(act.button));
+                }
+                m_fields->m_replayIdx++;
+            }
+        }
+        m_fields->m_tick++;
+        PlayLayer::postUpdate(dt);
+    }
+
+    void onQuit() {
+        CCDirector::sharedDirector()->getScheduler()->setTimeScale(1.0f);
+        PlayLayer::onQuit();
+    }
+};
+
+class $modify(ZunkkyPlayerObject, PlayerObject) {
+    void update(float dt) {
+        if (g_hacks.fly && m_isHolding) {
+            this->setYVelocity(6.5, 0);
+        }
+        PlayerObject::update(dt);
+    }
+
+    void pushButton(PlayerButton btn) {
+        if (g_hacks.jumpHack) {
+            m_isOnGround = true;
+        }
+        if (g_hacks.botMode == BotMode::Record) {
+            if (auto* pl = PlayLayer::get()) {
+                auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
+                g_hacks.actions.push_back({zpl->m_fields->m_tick, true, static_cast<int>(btn), !m_isSecondPlayer});
+            }
+        }
+        PlayerObject::pushButton(btn);
+    }
+
+    void releaseButton(PlayerButton btn) {
+        if (g_hacks.botMode == BotMode::Record) {
+            if (auto* pl = PlayLayer::get()) {
+                auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
+                g_hacks.actions.push_back({zpl->m_fields->m_tick, false, static_cast<int>(btn), !m_isSecondPlayer});
+            }
+        }
+        PlayerObject::releaseButton(btn);
+    }
+};
+
+class $modify(ZunkkyGameManager, GameManager) {
+    bool isIconUnlocked(int id, IconType type) {
+        if (g_hacks.unlockIcons) return true;
+        return GameManager::isIconUnlocked(id, type);
+    }
+
+    bool isColorUnlocked(int id, UnlockType type) {
+        if (g_hacks.unlockIcons) return true;
+        return GameManager::isColorUnlocked(id, type);
+    }
+};
+
+class $modify(ZunkkyGameStatsManager, GameStatsManager) {
+    bool isItemUnlocked(UnlockType type, int id) {
+        if (g_hacks.unlockIcons || g_hacks.unlockVaults || g_hacks.unlockPaths) return true;
+        return GameStatsManager::isItemUnlocked(type, id);
+    }
+};
