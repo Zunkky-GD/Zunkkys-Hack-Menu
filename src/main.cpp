@@ -241,18 +241,45 @@ spr->setScale(0.65f);
     void onOpenZunkkyMenu(CCObject*) { ZunkkyHackPopup::create()->show(); }
 };
 // =========================================================================
-// 5. GAMEPLAY HOOKS (WIRED DIRECTLY TO g_hacks)
+// 5. GAMEPLAY HOOKS (QOLMOD-STYLE SAFE MODE + ANDROID TOUCH FLY/JUMP)
 // =========================================================================
+static bool g_holdingP1 = false;
+static bool g_holdingP2 = false;
+
+class $modify(ZunkkyBaseGameLayer, GJBaseGameLayer) {
+    void handleButton(bool down, int button, bool isPlayer1) {
+        if (button == 1) {
+            if (isPlayer1) g_holdingP1 = down;
+            else g_holdingP2 = down;
+        }
+
+        if (down && g_hacks.jumpHack) {
+            if (isPlayer1 && m_player1) m_player1->m_isOnGround = true;
+            if (!isPlayer1 && m_player2) m_player2->m_isOnGround = true;
+        }
+
+        if (g_hacks.botMode == BotMode::Record) {
+            if (PlayLayer::get()) {
+                g_hacks.macro.push_back({m_gameState.m_currentProgress, down, button, isPlayer1});
+            }
+        }
+
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
+    }
+};
+
 class $modify(ZunkkyPlayLayer, PlayLayer) {
     struct Fields {
-        int m_tick = 0;
         size_t m_replayIdx = 0;
+        bool m_wasTestMode = false;
     };
 
-    bool init(GJGameLevel* level, bool useReplay ) {
-        if (!PlayLayer::init(level, useReplay ))return false;
-        m_fields->m_tick = 0;
+    bool init(GJGameLevel* level, bool useReplay) {
+        if (!PlayLayer::init(level, useReplay)) return false;
         m_fields->m_replayIdx = 0;
+        m_fields->m_wasTestMode = m_isTestMode;
+        g_holdingP1 = false;
+        g_holdingP2 = false;
         if (g_hacks.botMode == BotMode::Record) {
             g_hacks.macro.clear();
         }
@@ -261,8 +288,9 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
-        m_fields->m_tick = 0;
         m_fields->m_replayIdx = 0;
+        g_holdingP1 = false;
+        g_holdingP2 = false;
         if (g_hacks.botMode == BotMode::Record) {
             g_hacks.macro.clear();
         }
@@ -275,82 +303,42 @@ class $modify(ZunkkyPlayLayer, PlayLayer) {
         PlayLayer::destroyPlayer(player, obj);
     }
 
-    void levelComplete() {
-        if (g_hacks.shouldBlockProgress()) {
-            this->resetLevel();
-            return;
-        }
-        PlayLayer::levelComplete();
-    }
-
-    void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
-        if (g_hacks.shouldBlockProgress()) {
-            return;
-        }
-        PlayLayer::showNewBest(newReward, orbs, diamonds, demonKey, noRetry, noTitle);
-    }
-
     void postUpdate(float dt) {
         applySpeedAndFPS();
 
+        // QOLMod-style Auto Safe Mode: lets you finish the level normally without saving stars/orbs
+        if (g_hacks.shouldBlockProgress()) {
+            m_isTestMode = true;
+        } else {
+            m_isTestMode = m_fields->m_wasTestMode;
+        }
+
+        if (g_hacks.fly) {
+            if (g_holdingP1 && m_player1) {
+                m_player1->m_yVelocity = m_player1->m_isUpsideDown ? -6.5 : 6.5;
+            }
+            if (g_holdingP2 && m_player2) {
+                m_player2->m_yVelocity = m_player2->m_isUpsideDown ? -6.5 : 6.5;
+            }
+        }
+
         if (g_hacks.botMode == BotMode::Playback && m_player1) {
             while (m_fields->m_replayIdx < g_hacks.macro.size() &&
-                   g_hacks.macro[m_fields->m_replayIdx].frame <= m_fields->m_tick) {
+                   g_hacks.macro[m_fields->m_replayIdx].frame <= m_gameState.m_currentProgress) {
                 auto const& act = g_hacks.macro[m_fields->m_replayIdx];
-                PlayerObject* target = act.isPlayer1 ? m_player1 : (m_player2 ? m_player2 : m_player1);
-                if (act.down) {
-                    target->pushButton(static_cast<PlayerButton>(act.button));
-                } else {
-                    target->releaseButton(static_cast<PlayerButton>(act.button));
-                }
+                this->handleButton(act.down, act.button, act.isPlayer1);
                 m_fields->m_replayIdx++;
             }
         }
-        m_fields->m_tick++;
+
         PlayLayer::postUpdate(dt);
     }
 
     void onQuit() {
+        g_holdingP1 = false;
+        g_holdingP2 = false;
         CCDirector::sharedDirector()->getScheduler()->setTimeScale(1.0f);
         PlayLayer::onQuit();
-    }
-};
-
-class $modify(ZunkkyPlayerObject, PlayerObject) {
-    struct Fields {
-        bool m_holding = false;
-    };
-
-    void update(float dt) {
-        if (g_hacks.fly && m_fields->m_holding) {
-            this->setYVelocity(6.5, 0);
-        }
-        PlayerObject::update(dt);
-    }
-
-    void pushButton(PlayerButton btn) {
-        m_fields->m_holding = true;
-        if (g_hacks.jumpHack) {
-            this->m_isOnGround = true;
-        }
-        if (g_hacks.botMode == BotMode::Record) {
-            if (auto* pl = PlayLayer::get()) {
-                auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
-                g_hacks.macro.push_back({zpl->m_fields->m_tick, true, static_cast<int>(btn), !this->m_isSecondPlayer});
-            }
-        }
-        PlayerObject::pushButton(btn);
-    }
-
-    void releaseButton(PlayerButton btn) {
-        m_fields->m_holding = false;
-        if (g_hacks.botMode == BotMode::Record) {
-            if (auto* pl = PlayLayer::get()) {
-                auto* zpl = static_cast<ZunkkyPlayLayer*>(pl);
-                g_hacks.macro.push_back({zpl->m_fields->m_tick, false, static_cast<int>(btn), !this->m_isSecondPlayer});
-            }
-        }
-        PlayerObject::releaseButton(btn);
     }
 };
 
